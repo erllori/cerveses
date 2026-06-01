@@ -1,7 +1,7 @@
 # Obsidian - fitxers locals (no compartir)
-.obsidian/workspace.json
-.obsidian/workspace-mobile.json
-.obsidian/cache
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json
+**/.obsidian/cache
 
 # Sistema
 .DS_Store
