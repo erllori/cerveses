@@ -6,3 +6,10 @@
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Visual Studio
+.vs/
+
+# .NET / MAUI
+**/bin/
+**/obj/
