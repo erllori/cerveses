@@ -16,8 +16,19 @@ public class SupabaseAuthService : IAuthService
     public async Task InitializeAsync()
     {
         if (_initialized) return;
-        await _client.InitializeAsync();
-        _initialized = true;
+        try
+        {
+            await _client.InitializeAsync();
+        }
+        catch
+        {
+            // Supabase no configurat o no accessible: l'app carrega igualment
+            // (sense sessió). L'usuari veurà l'opció d'entrar.
+        }
+        finally
+        {
+            _initialized = true;
+        }
     }
 
     public async Task<string?> SignInAsync(string email, string password)

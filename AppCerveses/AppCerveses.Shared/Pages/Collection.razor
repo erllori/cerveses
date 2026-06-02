@@ -28,7 +28,31 @@ else
         <div class="alert alert-warning">Sense connexió: mostrant la còpia local de la col·lecció.</div>
     }
 
-    <input class="form-control mb-3" placeholder="Cerca per nom o marca…" @bind="_search" @bind:event="oninput" />
+    <div class="row g-2 mb-3">
+        <div class="col-12 col-md">
+            <input class="form-control" placeholder="Cerca per nom o marca…" @bind="_search" @bind:event="oninput" />
+        </div>
+        <div class="col-4 col-md-auto">
+            <select class="form-select" @bind="_brandFilter">
+                <option value="">Marca</option>
+                @foreach (var v in Distinct(b => b.Brand)) { <option value="@v">@v</option> }
+            </select>
+        </div>
+        <div class="col-4 col-md-auto">
+            <select class="form-select" @bind="_styleFilter">
+                <option value="">Estil</option>
+                @foreach (var v in Distinct(b => b.Style)) { <option value="@v">@v</option> }
+            </select>
+        </div>
+        <div class="col-4 col-md-auto">
+            <select class="form-select" @bind="_countryFilter">
+                <option value="">País</option>
+                @foreach (var v in Distinct(b => b.Country)) { <option value="@v">@v</option> }
+            </select>
+        </div>
+    </div>
+
+    <p class="text-muted small">@Filtered.Count() de @_beers.Count cerveses</p>
 
     @if (!Filtered.Any())
     {
@@ -64,13 +88,24 @@ else
     private bool _loading = true;
     private bool _offline;
     private string _search = string.Empty;
+    private string _brandFilter = string.Empty;
+    private string _styleFilter = string.Empty;
+    private string _countryFilter = string.Empty;
 
-    private IEnumerable<Beer> Filtered =>
-        string.IsNullOrWhiteSpace(_search)
-            ? _beers
-            : _beers.Where(b =>
-                (b.Name?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (b.Brand?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false));
+    private IEnumerable<Beer> Filtered => _beers.Where(b =>
+        (string.IsNullOrWhiteSpace(_search) ||
+            (b.Name?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+            (b.Brand?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+        (string.IsNullOrEmpty(_brandFilter) || b.Brand == _brandFilter) &&
+        (string.IsNullOrEmpty(_styleFilter) || b.Style == _styleFilter) &&
+        (string.IsNullOrEmpty(_countryFilter) || b.Country == _countryFilter));
+
+    private IEnumerable<string> Distinct(Func<Beer, string?> selector) =>
+        _beers.Select(selector)
+              .Where(v => !string.IsNullOrWhiteSpace(v))
+              .Select(v => v!)
+              .Distinct()
+              .OrderBy(v => v);
 
     private void GoToDetail(long id) => Nav.NavigateTo($"beer/{id}");
 
