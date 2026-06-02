@@ -13,3 +13,6 @@ Thumbs.db
 # .NET / MAUI
 **/bin/
 **/obj/
+
+# Credencials Supabase (no pujar al git!)
+**/Config/AppConfig.cs
