@@ -3,6 +3,7 @@
 @using AppCerveses.Shared.Services
 @inject IBeerRepository Repo
 @inject IAuthService Auth
+@inject IBarcodeScanner Scanner
 @inject NavigationManager Nav
 
 <PageTitle>Escanejar</PageTitle>
@@ -15,7 +16,17 @@
 }
 else
 {
-    <p class="text-muted">Introdueix el codi de barres (l'escaneig amb càmera s'activarà a la versió mòbil).</p>
+    @if (Scanner.IsSupported)
+    {
+        <button class="btn btn-lg btn-primary mb-3" @onclick="ScanWithCameraAsync" disabled="@_busy">
+            📷 Escanejar amb càmera
+        </button>
+        <p class="text-muted">O introdueix el codi manualment:</p>
+    }
+    else
+    {
+        <p class="text-muted">Introdueix el codi de barres:</p>
+    }
 
     <div class="input-group mb-3" style="max-width:480px;">
         <input class="form-control" placeholder="Codi de barres EAN" @bind="_barcode" @bind:event="oninput"
@@ -49,6 +60,14 @@ else
     private Beer? _found;
 
     protected override async Task OnInitializedAsync() => await Auth.InitializeAsync();
+
+    private async Task ScanWithCameraAsync()
+    {
+        var code = await Scanner.ScanAsync();
+        if (string.IsNullOrWhiteSpace(code)) return;
+        _barcode = code.Trim();
+        await CheckAsync();
+    }
 
     private async Task OnKeyUp(KeyboardEventArgs e)
     {

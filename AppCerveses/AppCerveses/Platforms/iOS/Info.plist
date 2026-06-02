@@ -28,5 +28,7 @@
     </array>
     <key>XSAppIconAssets</key>
     <string>Assets.xcassets/appicon.appiconset</string>
+    <key>NSCameraUsageDescription</key>
+    <string>L'app fa servir la càmera per escanejar el codi de barres de les cerveses.</string>
 </dict>
 </plist>

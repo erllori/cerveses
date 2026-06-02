@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using AppCerveses.Shared.Services;
 using AppCerveses.Services;
+using ZXing.Net.Maui.Controls;
 
 namespace AppCerveses;
 
@@ -11,6 +12,7 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
+            .UseBarcodeReader()
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -21,6 +23,9 @@ public static class MauiProgram
 
         // Serveis compartits (Supabase, auth, repositori)
         builder.Services.AddAppCervesesCore();
+
+        // MAUI: escaneig natiu amb càmera (ZXing.Net.Maui)
+        builder.Services.AddSingleton<IBarcodeScanner, MauiBarcodeScanner>();
 
         builder.Services.AddMauiBlazorWebView();
 
