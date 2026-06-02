@@ -18,6 +18,13 @@ public class SupabaseBeerRepository : IBeerRepository
         return response.Models;
     }
 
+    public async Task<Beer?> GetByIdAsync(long id)
+    {
+        return await _client.From<Beer>()
+            .Filter("id", Operator.Equals, id)
+            .Single();
+    }
+
     public async Task<Beer?> GetByBarcodeAsync(string barcode)
     {
         return await _client.From<Beer>()

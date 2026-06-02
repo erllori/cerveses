@@ -1,0 +1,73 @@
+@page "/scan"
+@using AppCerveses.Shared.Models
+@using AppCerveses.Shared.Services
+@inject IBeerRepository Repo
+@inject IAuthService Auth
+@inject NavigationManager Nav
+
+<PageTitle>Escanejar</PageTitle>
+
+<h1>Escanejar una cervesa</h1>
+
+@if (!Auth.IsSignedIn)
+{
+    <p>Has d'<a href="login">entrar</a> per escanejar.</p>
+}
+else
+{
+    <p class="text-muted">Introdueix el codi de barres (l'escaneig amb càmera s'activarà a la versió mòbil).</p>
+
+    <div class="input-group mb-3" style="max-width:480px;">
+        <input class="form-control" placeholder="Codi de barres EAN" @bind="_barcode" @bind:event="oninput"
+               @onkeyup="OnKeyUp" />
+        <button class="btn btn-primary" @onclick="CheckAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_barcode))">
+            Comprovar
+        </button>
+    </div>
+
+    @if (_checked)
+    {
+        @if (_found is not null)
+        {
+            <div class="alert alert-success">
+                ✅ <strong>Ja la tens:</strong> @_found.Name @(_found.Brand is not null ? $"({_found.Brand})" : "")
+            </div>
+            <a class="btn btn-outline-secondary" href="beer/@_found.Id">Veure fitxa</a>
+        }
+        else
+        {
+            <div class="alert alert-warning">❌ <strong>No la tens.</strong></div>
+            <a class="btn btn-primary" href="@($"beer/new?barcode={_barcode}")">Afegir-la a la col·lecció</a>
+        }
+    }
+}
+
+@code {
+    private string _barcode = string.Empty;
+    private bool _busy;
+    private bool _checked;
+    private Beer? _found;
+
+    protected override async Task OnInitializedAsync() => await Auth.InitializeAsync();
+
+    private async Task OnKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await CheckAsync();
+    }
+
+    private async Task CheckAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_barcode)) return;
+        _busy = true;
+        _checked = false;
+        try
+        {
+            _found = await Repo.GetByBarcodeAsync(_barcode.Trim());
+            _checked = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

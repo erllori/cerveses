@@ -1,0 +1,93 @@
+@page "/collection"
+@using AppCerveses.Shared.Models
+@using AppCerveses.Shared.Services
+@inject IBeerRepository Repo
+@inject IAuthService Auth
+@inject NavigationManager Nav
+
+<PageTitle>La meva col·lecció</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>La meva col·lecció</h1>
+    <a class="btn btn-primary" href="beer/new">+ Afegir</a>
+</div>
+
+@if (!Auth.IsSignedIn)
+{
+    <p>Has d'<a href="login">entrar</a> per veure la teva col·lecció.</p>
+}
+else if (_loading)
+{
+    <p>Carregant…</p>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else
+{
+    <input class="form-control mb-3" placeholder="Cerca per nom o marca…" @bind="_search" @bind:event="oninput" />
+
+    @if (!Filtered.Any())
+    {
+        <p class="text-muted">Encara no tens cap cervesa. Escaneja'n una o afegeix-la manualment.</p>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+            @foreach (var beer in Filtered)
+            {
+                <div class="col">
+                    <div class="card h-100" role="button" @onclick="() => GoToDetail(beer.Id)">
+                        @if (!string.IsNullOrEmpty(beer.PhotoUrl ?? beer.ImageUrl))
+                        {
+                            <img src="@(beer.PhotoUrl ?? beer.ImageUrl)" class="card-img-top" style="height:180px;object-fit:contain;background:#f8f8f8;" alt="@beer.Name" />
+                        }
+                        <div class="card-body">
+                            <h5 class="card-title">@beer.Name</h5>
+                            <h6 class="card-subtitle text-muted">@beer.Brand</h6>
+                            <p class="card-text small mt-2">
+                                @beer.Style @(beer.Abv is not null ? $"· {beer.Abv}%" : "") @(beer.Country is not null ? $"· {beer.Country}" : "")
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<Beer> _beers = new();
+    private bool _loading = true;
+    private string? _error;
+    private string _search = string.Empty;
+
+    private IEnumerable<Beer> Filtered =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _beers
+            : _beers.Where(b =>
+                (b.Name?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (b.Brand?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private void GoToDetail(long id) => Nav.NavigateTo($"beer/{id}");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Auth.InitializeAsync();
+        if (!Auth.IsSignedIn) return;
+
+        try
+        {
+            _beers = await Repo.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

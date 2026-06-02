@@ -7,6 +7,8 @@ public interface IBeerRepository
 {
     Task<List<Beer>> GetAllAsync();
 
+    Task<Beer?> GetByIdAsync(long id);
+
     /// <summary>Retorna la cervesa amb aquest codi de barres, o <c>null</c> si no la tens.</summary>
     Task<Beer?> GetByBarcodeAsync(string barcode);
 

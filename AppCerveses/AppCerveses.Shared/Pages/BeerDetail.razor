@@ -1,0 +1,67 @@
+@page "/beer/{Id:long}"
+@using AppCerveses.Shared.Models
+@using AppCerveses.Shared.Services
+@inject IBeerRepository Repo
+@inject IAuthService Auth
+@inject NavigationManager Nav
+
+<PageTitle>@(_beer?.Name ?? "Cervesa")</PageTitle>
+
+@if (_loading)
+{
+    <p>Carregant…</p>
+}
+else if (_beer is null)
+{
+    <div class="alert alert-warning">No s'ha trobat la cervesa.</div>
+    <a class="btn btn-secondary" href="collection">Tornar</a>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>@_beer.Name</h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" href="beer/@_beer.Id/edit">Editar</a>
+            <button class="btn btn-outline-danger" @onclick="DeleteAsync">Esborrar</button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_beer.PhotoUrl ?? _beer.ImageUrl))
+    {
+        <img src="@(_beer.PhotoUrl ?? _beer.ImageUrl)" class="mb-3" style="max-height:300px;object-fit:contain;" alt="@_beer.Name" />
+    }
+
+    <dl class="row">
+        <dt class="col-sm-3">Marca</dt><dd class="col-sm-9">@(_beer.Brand ?? "—")</dd>
+        <dt class="col-sm-3">Estil</dt><dd class="col-sm-9">@(_beer.Style ?? "—")</dd>
+        <dt class="col-sm-3">Graduació</dt><dd class="col-sm-9">@(_beer.Abv is not null ? $"{_beer.Abv}%" : "—")</dd>
+        <dt class="col-sm-3">País</dt><dd class="col-sm-9">@(_beer.Country ?? "—")</dd>
+        <dt class="col-sm-3">Codi de barres</dt><dd class="col-sm-9">@_beer.Barcode</dd>
+        <dt class="col-sm-3">Notes</dt><dd class="col-sm-9">@(_beer.Notes ?? "—")</dd>
+    </dl>
+
+    <a class="btn btn-secondary" href="collection">Tornar a la col·lecció</a>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    private Beer? _beer;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Auth.InitializeAsync();
+        if (!Auth.IsSignedIn) { Nav.NavigateTo("login"); return; }
+
+        _beer = await Repo.GetByIdAsync(Id);
+        _loading = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_beer is null) return;
+        await Repo.DeleteAsync(_beer.Id);
+        Nav.NavigateTo("collection");
+    }
+}
