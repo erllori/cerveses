@@ -17,6 +17,9 @@ builder.Services.AddAppCervesesCore();
 // Web: sense escaneig natiu (s'afegirà escaneig via navegador a la Fase 7)
 builder.Services.AddScoped<IBarcodeScanner, NullBarcodeScanner>();
 
+// Cau é local via localStorage del navegador
+builder.Services.AddScoped<ILocalStore, AppCerveses.Web.Services.WebLocalStore>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

@@ -30,6 +30,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped(_ => new HttpClient());
         services.AddScoped<IBeerLookupService, OpenFoodFactsService>();
 
+        // Cau é local de la col·lecció (necessita un ILocalStore registrat per cada host)
+        services.AddScoped<CollectionCache>();
+
         return services;
     }
 }

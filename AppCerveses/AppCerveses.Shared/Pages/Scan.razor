@@ -4,6 +4,7 @@
 @inject IBeerRepository Repo
 @inject IAuthService Auth
 @inject IBarcodeScanner Scanner
+@inject CollectionCache Cache
 @inject NavigationManager Nav
 
 <PageTitle>Escanejar</PageTitle>
@@ -81,7 +82,16 @@ else
         _checked = false;
         try
         {
-            _found = await Repo.GetByBarcodeAsync(_barcode.Trim());
+            var code = _barcode.Trim();
+            try
+            {
+                _found = await Repo.GetByBarcodeAsync(code);
+            }
+            catch
+            {
+                // Sense connexió: comprovem contra el cau é local.
+                _found = await Cache.FindByBarcodeAsync(code);
+            }
             _checked = true;
         }
         finally

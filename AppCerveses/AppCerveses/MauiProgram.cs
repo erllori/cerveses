@@ -27,6 +27,9 @@ public static class MauiProgram
         // MAUI: escaneig natiu amb càmera (ZXing.Net.Maui)
         builder.Services.AddSingleton<IBarcodeScanner, MauiBarcodeScanner>();
 
+        // MAUI: cau é local en fitxers
+        builder.Services.AddSingleton<ILocalStore, MauiLocalStore>();
+
         builder.Services.AddMauiBlazorWebView();
 
 #if DEBUG

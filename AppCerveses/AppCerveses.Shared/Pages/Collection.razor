@@ -3,6 +3,7 @@
 @using AppCerveses.Shared.Services
 @inject IBeerRepository Repo
 @inject IAuthService Auth
+@inject CollectionCache Cache
 @inject NavigationManager Nav
 
 <PageTitle>La meva col·lecció</PageTitle>
@@ -20,12 +21,13 @@ else if (_loading)
 {
     <p>Carregant…</p>
 }
-else if (_error is not null)
-{
-    <div class="alert alert-danger">@_error</div>
-}
 else
 {
+    @if (_offline)
+    {
+        <div class="alert alert-warning">Sense connexió: mostrant la còpia local de la col·lecció.</div>
+    }
+
     <input class="form-control mb-3" placeholder="Cerca per nom o marca…" @bind="_search" @bind:event="oninput" />
 
     @if (!Filtered.Any())
@@ -60,7 +62,7 @@ else
 @code {
     private List<Beer> _beers = new();
     private bool _loading = true;
-    private string? _error;
+    private bool _offline;
     private string _search = string.Empty;
 
     private IEnumerable<Beer> Filtered =>
@@ -80,10 +82,13 @@ else
         try
         {
             _beers = await Repo.GetAllAsync();
+            await Cache.SaveAsync(_beers);
         }
-        catch (Exception ex)
+        catch
         {
-            _error = ex.Message;
+            // Sense connexió: mostrem l'última col·lecció desada localment.
+            _beers = await Cache.LoadAsync();
+            _offline = true;
         }
         finally
         {
