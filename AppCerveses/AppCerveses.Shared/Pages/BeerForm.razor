@@ -3,6 +3,7 @@
 @using AppCerveses.Shared.Models
 @using AppCerveses.Shared.Services
 @inject IBeerRepository Repo
+@inject IBeerLookupService Lookup
 @inject IAuthService Auth
 @inject NavigationManager Nav
 
@@ -19,7 +20,17 @@ else
     <EditForm Model="_beer" OnValidSubmit="SaveAsync" style="max-width:560px;">
         <div class="mb-3">
             <label class="form-label">Codi de barres</label>
-            <input class="form-control" @bind="_beer.Barcode" readonly="@IsEdit" />
+            <div class="input-group">
+                <input class="form-control" @bind="_beer.Barcode" readonly="@IsEdit" />
+                <button class="btn btn-outline-secondary" type="button" @onclick="LookupAsync"
+                        disabled="@(_lookingUp || string.IsNullOrWhiteSpace(_beer.Barcode))">
+                    @(_lookingUp ? "Buscant…" : "Buscar dades")
+                </button>
+            </div>
+            @if (_lookupMsg is not null)
+            {
+                <small class="text-muted">@_lookupMsg</small>
+            }
         </div>
         <div class="mb-3">
             <label class="form-label">Nom *</label>
@@ -72,8 +83,43 @@ else
     private bool _loading = true;
     private bool _busy;
     private string? _error;
+    private bool _lookingUp;
+    private string? _lookupMsg;
 
     private bool IsEdit => Id is not null;
+
+    private async Task LookupAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_beer.Barcode)) return;
+        _lookingUp = true;
+        _lookupMsg = null;
+        try
+        {
+            var found = await Lookup.LookupAsync(_beer.Barcode.Trim());
+            if (found is null)
+            {
+                _lookupMsg = "Open Food Facts no coneix aquest codi. Omple les dades manualment.";
+                return;
+            }
+
+            // Omple només els camps buits perquè no es perdi el que l'usuari ja ha escrit.
+            if (string.IsNullOrWhiteSpace(_beer.Name)) _beer.Name = found.Name;
+            _beer.Brand ??= found.Brand;
+            _beer.Style ??= found.Style;
+            _beer.Country ??= found.Country;
+            _beer.ImageUrl ??= found.ImageUrl;
+            _beer.Abv ??= found.Abv;
+            _lookupMsg = "Dades trobades a Open Food Facts.";
+        }
+        catch (Exception ex)
+        {
+            _lookupMsg = $"Error en la cerca: {ex.Message}";
+        }
+        finally
+        {
+            _lookingUp = false;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -87,6 +133,9 @@ else
         else if (!string.IsNullOrEmpty(Barcode))
         {
             _beer.Barcode = Barcode;
+            _loading = false;
+            await LookupAsync(); // autoreplè en venir de l'escaneig
+            return;
         }
         _loading = false;
     }
