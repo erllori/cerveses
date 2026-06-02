@@ -19,6 +19,9 @@ public static class MauiProgram
         // Add device-specific services used by the AppCerveses.Shared project
         builder.Services.AddSingleton<IFormFactor, FormFactor>();
 
+        // Serveis compartits (Supabase, auth, repositori)
+        builder.Services.AddAppCervesesCore();
+
         builder.Services.AddMauiBlazorWebView();
 
 #if DEBUG

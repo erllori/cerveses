@@ -1,4 +1,7 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@using AppCerveses.Shared.Services
+@inject IAuthService Auth
 
 <div class="page">
     <div class="sidebar">
@@ -7,7 +10,15 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            @if (Auth.IsSignedIn)
+            {
+                <span class="me-3">@Auth.UserEmail</span>
+                <a href="#" @onclick="SignOutAsync" @onclick:preventDefault>Sortir</a>
+            }
+            else
+            {
+                <a href="login">Entrar</a>
+            }
         </div>
 
         <article class="content px-4">
@@ -15,6 +26,20 @@
         </article>
     </main>
 </div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await Auth.InitializeAsync();
+        Auth.AuthStateChanged += OnAuthChanged;
+    }
+
+    private void OnAuthChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task SignOutAsync() => await Auth.SignOutAsync();
+
+    public void Dispose() => Auth.AuthStateChanged -= OnAuthChanged;
+}
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

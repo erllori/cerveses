@@ -1,0 +1,58 @@
+@page "/login"
+@using AppCerveses.Shared.Services
+@inject IAuthService Auth
+@inject NavigationManager Nav
+
+<PageTitle>Entrar</PageTitle>
+
+<h1>@(_isRegister ? "Crear compte" : "Entrar")</h1>
+
+<EditForm Model="this" OnValidSubmit="SubmitAsync" class="mt-3" style="max-width: 420px;">
+    <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input class="form-control" type="email" @bind="_email" autocomplete="username" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Contrasenya</label>
+        <input class="form-control" type="password" @bind="_password" autocomplete="current-password" />
+    </div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger">@_error</div>
+    }
+
+    <button class="btn btn-primary" type="submit" disabled="@_busy">
+        @(_busy ? "..." : (_isRegister ? "Crear compte" : "Entrar"))
+    </button>
+    <button class="btn btn-link" type="button" @onclick="() => { _isRegister = !_isRegister; _error = null; }">
+        @(_isRegister ? "Ja tens compte? Entra" : "No tens compte? Crea'n un")
+    </button>
+</EditForm>
+
+@code {
+    private string _email = string.Empty;
+    private string _password = string.Empty;
+    private string? _error;
+    private bool _busy;
+    private bool _isRegister;
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _error = _isRegister
+                ? await Auth.SignUpAsync(_email, _password)
+                : await Auth.SignInAsync(_email, _password);
+
+            if (_error is null && Auth.IsSignedIn)
+                Nav.NavigateTo("/");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
