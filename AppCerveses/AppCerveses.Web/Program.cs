@@ -14,8 +14,8 @@ builder.Services.AddSingleton<IFormFactor, FormFactor>();
 // Serveis compartits (Supabase, auth, repositori)
 builder.Services.AddAppCervesesCore();
 
-// Web: sense escaneig natiu (s'afegirà escaneig via navegador a la Fase 7)
-builder.Services.AddScoped<IBarcodeScanner, NullBarcodeScanner>();
+// Web: escaneig via navegador (BarcodeDetector, best-effort)
+builder.Services.AddScoped<IBarcodeScanner, AppCerveses.Web.Services.WebBarcodeScanner>();
 
 // Cau é local via localStorage del navegador
 builder.Services.AddScoped<ILocalStore, AppCerveses.Web.Services.WebLocalStore>();

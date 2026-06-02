@@ -40,15 +40,13 @@ create policy "beers_delete_own" on public.beers
     for delete using (auth.uid() = user_id);
 
 -- ============================================================
--- Storage: bucket privat per a les fotos pròpies de cerveses
+-- Storage: bucket de fotos pròpies de cerveses.
+-- Públic per lectura (URL permanent per mostrar la imatge); l'escriptura
+-- queda restringida al propietari amb les polítiques de sota.
 -- ============================================================
 insert into storage.buckets (id, name, public)
-values ('beer-photos', 'beer-photos', false)
-on conflict (id) do nothing;
-
-drop policy if exists "beer_photos_select_own" on storage.objects;
-create policy "beer_photos_select_own" on storage.objects
-    for select using (bucket_id = 'beer-photos' and owner = auth.uid());
+values ('beer-photos', 'beer-photos', true)
+on conflict (id) do update set public = true;
 
 drop policy if exists "beer_photos_insert_own" on storage.objects;
 create policy "beer_photos_insert_own" on storage.objects

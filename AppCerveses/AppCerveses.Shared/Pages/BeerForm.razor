@@ -4,6 +4,7 @@
 @using AppCerveses.Shared.Services
 @inject IBeerRepository Repo
 @inject IBeerLookupService Lookup
+@inject IPhotoStorage Photos
 @inject IAuthService Auth
 @inject NavigationManager Nav
 
@@ -63,6 +64,21 @@ else
             <textarea class="form-control" rows="3" @bind="_beer.Notes"></textarea>
         </div>
 
+        <div class="mb-3">
+            <label class="form-label">Foto pròpia</label>
+            <InputFile class="form-control" OnChange="OnPhotoSelectedAsync" accept="image/*" disabled="@_uploading" />
+            @if (_uploading)
+            {
+                <small class="text-muted">Pujant la foto…</small>
+            }
+            else if (!string.IsNullOrEmpty(_beer.PhotoUrl))
+            {
+                <div class="mt-2">
+                    <img src="@_beer.PhotoUrl" style="max-height:160px;object-fit:contain;" alt="Foto" />
+                </div>
+            }
+        </div>
+
         @if (_error is not null)
         {
             <div class="alert alert-danger">@_error</div>
@@ -85,8 +101,41 @@ else
     private string? _error;
     private bool _lookingUp;
     private string? _lookupMsg;
+    private bool _uploading;
 
     private bool IsEdit => Id is not null;
+
+    private async Task OnPhotoSelectedAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null) return;
+
+        _uploading = true;
+        _error = null;
+        try
+        {
+            const long maxSize = 10 * 1024 * 1024; // 10 MB
+            using var ms = new MemoryStream();
+            await file.OpenReadStream(maxSize).CopyToAsync(ms);
+
+            var ext = Path.GetExtension(file.Name);
+            if (string.IsNullOrEmpty(ext)) ext = ".jpg";
+
+            var url = await Photos.UploadAsync(ms.ToArray(), ext, file.ContentType);
+            if (url is not null)
+                _beer.PhotoUrl = url;
+            else
+                _error = "No s'ha pogut pujar la foto.";
+        }
+        catch (Exception ex)
+        {
+            _error = $"Error en pujar la foto: {ex.Message}";
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
 
     private async Task LookupAsync()
     {

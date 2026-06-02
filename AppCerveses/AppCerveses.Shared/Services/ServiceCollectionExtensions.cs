@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IAuthService, SupabaseAuthService>();
         services.AddScoped<IBeerRepository, SupabaseBeerRepository>();
+        services.AddScoped<IPhotoStorage, SupabasePhotoStorage>();
 
         // Open Food Facts (cerca de dades de cervesa per codi de barres)
         services.AddScoped(_ => new HttpClient());
