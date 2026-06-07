@@ -117,34 +117,16 @@ else
 
         <div class="mb-3">
             <label class="form-label">Foto pròpia</label>
-            <InputFile class="form-control" OnChange="OnPhotoSelectedAsync" accept="image/*" disabled="@_uploading" />
-            @if (!string.IsNullOrEmpty(_beer.PhotoUrl))
-            {
-                <div class="mt-2">
-                    <img src="@_beer.PhotoUrl" style="max-height:160px;object-fit:contain;" alt="Foto pròpia" />
-                </div>
-            }
+            <PhotoPicker @bind-Url="_beer.PhotoUrl" Label="Foto pròpia" Disabled="_uploading" OnPick="UploadAsync" />
         </div>
         <div class="row">
             <div class="col mb-3">
                 <label class="form-label">Foto del davant (catàleg)</label>
-                <InputFile class="form-control" OnChange="OnFrontSelectedAsync" accept="image/*" disabled="@_uploading" />
-                @if (!string.IsNullOrEmpty(_beer.FrontPhotoUrl))
-                {
-                    <div class="mt-2">
-                        <img src="@_beer.FrontPhotoUrl" style="max-height:160px;object-fit:contain;" alt="Davant" />
-                    </div>
-                }
+                <PhotoPicker @bind-Url="_beer.FrontPhotoUrl" Label="Davant" Disabled="_uploading" OnPick="UploadAsync" />
             </div>
             <div class="col mb-3">
                 <label class="form-label">Foto del darrere / xapa (catàleg)</label>
-                <InputFile class="form-control" OnChange="OnBackSelectedAsync" accept="image/*" disabled="@_uploading" />
-                @if (!string.IsNullOrEmpty(_beer.BackPhotoUrl))
-                {
-                    <div class="mt-2">
-                        <img src="@_beer.BackPhotoUrl" style="max-height:160px;object-fit:contain;" alt="Darrere" />
-                    </div>
-                }
+                <PhotoPicker @bind-Url="_beer.BackPhotoUrl" Label="Darrere" Disabled="_uploading" OnPick="UploadAsync" />
             </div>
         </div>
         @if (_uploading)
@@ -178,24 +160,6 @@ else
 
     private bool IsEdit => Id is not null;
 
-    private async Task OnPhotoSelectedAsync(InputFileChangeEventArgs e)
-    {
-        var url = await UploadAsync(e);
-        if (url is not null) _beer.PhotoUrl = url;
-    }
-
-    private async Task OnFrontSelectedAsync(InputFileChangeEventArgs e)
-    {
-        var url = await UploadAsync(e);
-        if (url is not null) _beer.FrontPhotoUrl = url;
-    }
-
-    private async Task OnBackSelectedAsync(InputFileChangeEventArgs e)
-    {
-        var url = await UploadAsync(e);
-        if (url is not null) _beer.BackPhotoUrl = url;
-    }
-
     private async Task<string?> UploadAsync(InputFileChangeEventArgs e)
     {
         var file = e.File;
@@ -203,6 +167,7 @@ else
 
         _uploading = true;
         _error = null;
+        StateHasChanged();
         try
         {
             const long maxSize = 10 * 1024 * 1024; // 10 MB
@@ -224,6 +189,7 @@ else
         finally
         {
             _uploading = false;
+            StateHasChanged();
         }
     }
 
