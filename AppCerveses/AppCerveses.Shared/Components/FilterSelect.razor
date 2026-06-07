@@ -1,0 +1,49 @@
+@namespace AppCerveses.Shared.Components
+
+<div class="fsel @(_open ? "open" : "")">
+    <button type="button" class="fsel-btn @(string.IsNullOrEmpty(Value) ? "placeholder" : "")" @onclick="Toggle">
+        <span class="fsel-val">@(string.IsNullOrEmpty(Value) ? Placeholder : Value)</span>
+        <svg class="fsel-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4" /></svg>
+    </button>
+
+    @if (_open)
+    {
+        <div class="fsel-backdrop" @onclick="Close"></div>
+        <div class="fsel-menu" role="listbox">
+            <button type="button" class="fsel-opt @(string.IsNullOrEmpty(Value) ? "sel" : "")" @onclick="@(() => PickAsync(string.Empty))">
+                <span>@Placeholder <span class="fsel-all">· totes</span></span>
+                @if (string.IsNullOrEmpty(Value)) { @Check }
+            </button>
+            @foreach (var o in Options)
+            {
+                var opt = o;
+                <button type="button" class="fsel-opt @(Value == opt ? "sel" : "")" @onclick="@(() => PickAsync(opt))">
+                    <span>@opt</span>
+                    @if (Value == opt) { @Check }
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Placeholder { get; set; } = string.Empty;
+    [Parameter] public IEnumerable<string> Options { get; set; } = Array.Empty<string>();
+    [Parameter] public string Value { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private bool _open;
+
+    private void Toggle() => _open = !_open;
+    private void Close() => _open = false;
+
+    private async Task PickAsync(string value)
+    {
+        _open = false;
+        if (value == Value) return;
+        Value = value;
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    private readonly RenderFragment Check = @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>;
+}

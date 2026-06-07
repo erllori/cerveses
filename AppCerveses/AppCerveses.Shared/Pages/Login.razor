@@ -5,9 +5,13 @@
 
 <PageTitle>Entrar</PageTitle>
 
-<h1>@(_isRegister ? "Crear compte" : "Entrar")</h1>
-
-<EditForm Model="this" OnValidSubmit="SubmitAsync" class="mt-3" style="max-width: 420px;">
+<div class="auth-wrap">
+    <div class="text-center mb-3">
+        <p class="eyebrow">App Cerveses</p>
+        <h1>@(_isRegister ? "Crear compte" : "Entrar")</h1>
+    </div>
+    <div class="auth-card">
+    <EditForm Model="this" OnValidSubmit="SubmitAsync">
     <div class="mb-3">
         <label class="form-label">Email</label>
         <input class="form-control" type="email" @bind="_email" autocomplete="username" />
@@ -28,7 +32,9 @@
     <button class="btn btn-link" type="button" @onclick="() => { _isRegister = !_isRegister; _error = null; }">
         @(_isRegister ? "Ja tens compte? Entra" : "No tens compte? Crea'n un")
     </button>
-</EditForm>
+    </EditForm>
+    </div>
+</div>
 
 @code {
     private string _email = string.Empty;

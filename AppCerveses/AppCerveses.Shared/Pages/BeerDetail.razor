@@ -9,38 +9,75 @@
 
 @if (_loading)
 {
-    <p>Carregant…</p>
+    <p class="text-muted">Carregant…</p>
 }
 else if (_beer is null)
 {
-    <div class="alert alert-warning">No s'ha trobat la cervesa.</div>
-    <a class="btn btn-secondary" href="collection">Tornar</a>
+    <div class="empty-state">No s'ha trobat la cervesa.</div>
+    <div class="text-center mt-3"><a class="btn btn-secondary" href="collection">Tornar</a></div>
 }
 else
 {
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1>@_beer.Name</h1>
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">@(_beer.Brand ?? "Cervesa")</p>
+            <h1>@_beer.Name</h1>
+        </div>
         <div class="d-flex gap-2">
             <a class="btn btn-outline-secondary" href="beer/@_beer.Id/edit">Editar</a>
             <button class="btn btn-outline-danger" @onclick="DeleteAsync">Esborrar</button>
         </div>
     </div>
 
-    @if (!string.IsNullOrEmpty(_beer.PhotoUrl ?? _beer.ImageUrl))
-    {
-        <img src="@(_beer.PhotoUrl ?? _beer.ImageUrl)" class="mb-3" style="max-height:300px;object-fit:contain;" alt="@_beer.Name" />
-    }
+    <div class="row g-4">
+        @{
+            var front = _beer.DisplayImage;
+            var back = _beer.BackPhotoUrl;
+        }
+        @if (!string.IsNullOrEmpty(front) || !string.IsNullOrEmpty(back))
+        {
+            <div class="col-12 col-md-auto">
+                <div class="d-flex flex-wrap gap-2">
+                    @if (!string.IsNullOrEmpty(front))
+                    {
+                        <img src="@front" class="detail-img" alt="@_beer.Name (davant)" />
+                    }
+                    @if (!string.IsNullOrEmpty(back))
+                    {
+                        <img src="@back" class="detail-img" alt="@_beer.Name (darrere)" />
+                    }
+                </div>
+            </div>
+        }
+        <div class="col">
+            <div class="d-flex flex-wrap gap-1 mb-3">
+                @if (!string.IsNullOrWhiteSpace(_beer.Container)) { <span class="badge-style">@_beer.Container</span> }
+                @if (!string.IsNullOrWhiteSpace(_beer.Capacity)) { <span class="badge-style">@_beer.Capacity</span> }
+                @if (!string.IsNullOrWhiteSpace(_beer.Style)) { <span class="badge-style">@_beer.Style</span> }
+                @if (_beer.Abv is not null) { <span class="badge-style">@_beer.Abv% vol</span> }
+                @if (!string.IsNullOrWhiteSpace(_beer.Country)) { <span class="badge-style">@_beer.Country</span> }
+            </div>
 
-    <dl class="row">
-        <dt class="col-sm-3">Marca</dt><dd class="col-sm-9">@(_beer.Brand ?? "—")</dd>
-        <dt class="col-sm-3">Estil</dt><dd class="col-sm-9">@(_beer.Style ?? "—")</dd>
-        <dt class="col-sm-3">Graduació</dt><dd class="col-sm-9">@(_beer.Abv is not null ? $"{_beer.Abv}%" : "—")</dd>
-        <dt class="col-sm-3">País</dt><dd class="col-sm-9">@(_beer.Country ?? "—")</dd>
-        <dt class="col-sm-3">Codi de barres</dt><dd class="col-sm-9">@_beer.Barcode</dd>
-        <dt class="col-sm-3">Notes</dt><dd class="col-sm-9">@(_beer.Notes ?? "—")</dd>
-    </dl>
+            <dl class="row detail-dl">
+                <dt class="col-sm-3">Marca</dt><dd class="col-sm-9">@(_beer.Brand ?? "—")</dd>
+                <dt class="col-sm-3">Origen</dt><dd class="col-sm-9">@(_beer.Country ?? "—")</dd>
+                <dt class="col-sm-3">Tipus</dt><dd class="col-sm-9">@(_beer.Container ?? "—")</dd>
+                <dt class="col-sm-3">Capacitat</dt><dd class="col-sm-9">@(_beer.Capacity ?? "—")</dd>
+                <dt class="col-sm-3">Color</dt><dd class="col-sm-9">@(_beer.Color ?? "—")</dd>
+                @if (!string.IsNullOrWhiteSpace(_beer.Style)) { <dt class="col-sm-3">Estil</dt><dd class="col-sm-9">@_beer.Style</dd> }
+                @if (_beer.Abv is not null) { <dt class="col-sm-3">Graduació</dt><dd class="col-sm-9">@_beer.Abv%</dd> }
+                <dt class="col-sm-3">Característiques</dt><dd class="col-sm-9">@(_beer.Description ?? "—")</dd>
+                <dt class="col-sm-3">Lloc de compra</dt><dd class="col-sm-9">@(_beer.PurchasePlace ?? "—")</dd>
+                <dt class="col-sm-3">Data de compra</dt><dd class="col-sm-9">@(_beer.PurchaseDate ?? "—")</dd>
+                <dt class="col-sm-3">Caducitat</dt><dd class="col-sm-9">@(_beer.ExpiryDate ?? "—")</dd>
+                <dt class="col-sm-3">Ubicació</dt><dd class="col-sm-9">@(_beer.StorageLocation ?? "—")</dd>
+                @if (!string.IsNullOrWhiteSpace(_beer.Barcode)) { <dt class="col-sm-3">Codi de barres</dt><dd class="col-sm-9">@_beer.Barcode</dd> }
+                <dt class="col-sm-3">Observacions</dt><dd class="col-sm-9">@(_beer.Notes ?? "—")</dd>
+            </dl>
 
-    <a class="btn btn-secondary" href="collection">Tornar a la col·lecció</a>
+            <a class="btn btn-link px-0" href="collection">← Tornar a la col·lecció</a>
+        </div>
+    </div>
 }
 
 @code {

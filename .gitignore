@@ -16,3 +16,11 @@ Thumbs.db
 
 # Credencials Supabase (no pujar al git!)
 **/Config/AppConfig.cs
+
+# Clau de signatura Android (no pujar al git!)
+*.keystore
+
+# Eina d'importació del catàleg (dependències locals i secrets)
+tools/import/node_modules/
+tools/import/.env
+tools/import/*.local.json

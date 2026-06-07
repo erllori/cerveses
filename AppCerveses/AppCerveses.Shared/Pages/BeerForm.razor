@@ -10,7 +10,12 @@
 
 <PageTitle>@(IsEdit ? "Editar cervesa" : "Afegir cervesa")</PageTitle>
 
-<h1>@(IsEdit ? "Editar cervesa" : "Afegir cervesa")</h1>
+<div class="page-head">
+    <div>
+        <p class="eyebrow">@(IsEdit ? "Editar" : "Nova cervesa")</p>
+        <h1>@(IsEdit ? "Editar cervesa" : "Afegir cervesa")</h1>
+    </div>
+</div>
 
 @if (_loading)
 {
@@ -34,6 +39,10 @@ else
             }
         </div>
         <div class="mb-3">
+            <label class="form-label">Núm. de catàleg</label>
+            <input class="form-control" type="number" @bind="_beer.SeqNum" />
+        </div>
+        <div class="mb-3">
             <label class="form-label">Nom *</label>
             <input class="form-control" @bind="_beer.Name" />
         </div>
@@ -52,32 +61,96 @@ else
             </div>
         </div>
         <div class="mb-3">
-            <label class="form-label">País</label>
+            <label class="form-label">Origen</label>
             <input class="form-control" @bind="_beer.Country" />
+        </div>
+        <div class="row">
+            <div class="col mb-3">
+                <label class="form-label">Tipus</label>
+                <input class="form-control" list="container-options" @bind="_beer.Container" />
+                <datalist id="container-options">
+                    <option value="llauna" />
+                    <option value="botella" />
+                </datalist>
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Capacitat</label>
+                <input class="form-control" @bind="_beer.Capacity" placeholder="330 ML" />
+            </div>
+        </div>
+        <div class="row">
+            <div class="col mb-3">
+                <label class="form-label">Color</label>
+                <input class="form-control" @bind="_beer.Color" />
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Ubicació</label>
+                <input class="form-control" @bind="_beer.StorageLocation" />
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Lloc de compra</label>
+            <input class="form-control" @bind="_beer.PurchasePlace" />
+        </div>
+        <div class="row">
+            <div class="col mb-3">
+                <label class="form-label">Data de compra</label>
+                <input class="form-control" @bind="_beer.PurchaseDate" />
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Caducitat</label>
+                <input class="form-control" @bind="_beer.ExpiryDate" />
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Característiques</label>
+            <textarea class="form-control" rows="2" @bind="_beer.Description"></textarea>
         </div>
         <div class="mb-3">
             <label class="form-label">URL de la imatge</label>
             <input class="form-control" @bind="_beer.ImageUrl" />
         </div>
         <div class="mb-3">
-            <label class="form-label">Notes</label>
+            <label class="form-label">Observacions</label>
             <textarea class="form-control" rows="3" @bind="_beer.Notes"></textarea>
         </div>
 
         <div class="mb-3">
             <label class="form-label">Foto pròpia</label>
             <InputFile class="form-control" OnChange="OnPhotoSelectedAsync" accept="image/*" disabled="@_uploading" />
-            @if (_uploading)
-            {
-                <small class="text-muted">Pujant la foto…</small>
-            }
-            else if (!string.IsNullOrEmpty(_beer.PhotoUrl))
+            @if (!string.IsNullOrEmpty(_beer.PhotoUrl))
             {
                 <div class="mt-2">
-                    <img src="@_beer.PhotoUrl" style="max-height:160px;object-fit:contain;" alt="Foto" />
+                    <img src="@_beer.PhotoUrl" style="max-height:160px;object-fit:contain;" alt="Foto pròpia" />
                 </div>
             }
         </div>
+        <div class="row">
+            <div class="col mb-3">
+                <label class="form-label">Foto del davant (catàleg)</label>
+                <InputFile class="form-control" OnChange="OnFrontSelectedAsync" accept="image/*" disabled="@_uploading" />
+                @if (!string.IsNullOrEmpty(_beer.FrontPhotoUrl))
+                {
+                    <div class="mt-2">
+                        <img src="@_beer.FrontPhotoUrl" style="max-height:160px;object-fit:contain;" alt="Davant" />
+                    </div>
+                }
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Foto del darrere / xapa (catàleg)</label>
+                <InputFile class="form-control" OnChange="OnBackSelectedAsync" accept="image/*" disabled="@_uploading" />
+                @if (!string.IsNullOrEmpty(_beer.BackPhotoUrl))
+                {
+                    <div class="mt-2">
+                        <img src="@_beer.BackPhotoUrl" style="max-height:160px;object-fit:contain;" alt="Darrere" />
+                    </div>
+                }
+            </div>
+        </div>
+        @if (_uploading)
+        {
+            <small class="text-muted">Pujant la foto…</small>
+        }
 
         @if (_error is not null)
         {
@@ -107,8 +180,26 @@ else
 
     private async Task OnPhotoSelectedAsync(InputFileChangeEventArgs e)
     {
+        var url = await UploadAsync(e);
+        if (url is not null) _beer.PhotoUrl = url;
+    }
+
+    private async Task OnFrontSelectedAsync(InputFileChangeEventArgs e)
+    {
+        var url = await UploadAsync(e);
+        if (url is not null) _beer.FrontPhotoUrl = url;
+    }
+
+    private async Task OnBackSelectedAsync(InputFileChangeEventArgs e)
+    {
+        var url = await UploadAsync(e);
+        if (url is not null) _beer.BackPhotoUrl = url;
+    }
+
+    private async Task<string?> UploadAsync(InputFileChangeEventArgs e)
+    {
         var file = e.File;
-        if (file is null) return;
+        if (file is null) return null;
 
         _uploading = true;
         _error = null;
@@ -122,14 +213,13 @@ else
             if (string.IsNullOrEmpty(ext)) ext = ".jpg";
 
             var url = await Photos.UploadAsync(ms.ToArray(), ext, file.ContentType);
-            if (url is not null)
-                _beer.PhotoUrl = url;
-            else
-                _error = "No s'ha pogut pujar la foto.";
+            if (url is null) _error = "No s'ha pogut pujar la foto.";
+            return url;
         }
         catch (Exception ex)
         {
             _error = $"Error en pujar la foto: {ex.Message}";
+            return null;
         }
         finally
         {
@@ -147,7 +237,7 @@ else
             var found = await Lookup.LookupAsync(_beer.Barcode.Trim());
             if (found is null)
             {
-                _lookupMsg = "Open Food Facts no coneix aquest codi. Omple les dades manualment.";
+                _lookupMsg = "No hem trobat dades per aquest codi (ni a Open Food Facts ni a Open Beer Facts). Omple-les manualment.";
                 return;
             }
 
@@ -158,7 +248,7 @@ else
             _beer.Country ??= found.Country;
             _beer.ImageUrl ??= found.ImageUrl;
             _beer.Abv ??= found.Abv;
-            _lookupMsg = "Dades trobades a Open Food Facts.";
+            _lookupMsg = "Dades trobades.";
         }
         catch (Exception ex)
         {

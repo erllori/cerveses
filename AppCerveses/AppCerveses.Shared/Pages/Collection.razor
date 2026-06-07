@@ -8,18 +8,21 @@
 
 <PageTitle>La meva col·lecció</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1>La meva col·lecció</h1>
+<div class="page-head">
+    <div>
+        <p class="eyebrow">El catàleg</p>
+        <h1>La meva col·lecció</h1>
+    </div>
     <a class="btn btn-primary" href="beer/new">+ Afegir</a>
 </div>
 
 @if (!Auth.IsSignedIn)
 {
-    <p>Has d'<a href="login">entrar</a> per veure la teva col·lecció.</p>
+    <div class="empty-state">Has d'<a href="login">entrar</a> per veure la teva col·lecció.</div>
 }
 else if (_loading)
 {
-    <p>Carregant…</p>
+    <p class="text-muted">Carregant…</p>
 }
 else
 {
@@ -30,25 +33,16 @@ else
 
     <div class="row g-2 mb-3">
         <div class="col-12 col-md">
-            <input class="form-control" placeholder="Cerca per nom o marca…" @bind="_search" @bind:event="oninput" />
+            <input class="form-control" placeholder="Cerca per nom o marca…" @bind="Search" @bind:event="oninput" />
         </div>
         <div class="col-4 col-md-auto">
-            <select class="form-select" @bind="_brandFilter">
-                <option value="">Marca</option>
-                @foreach (var v in Distinct(b => b.Brand)) { <option value="@v">@v</option> }
-            </select>
+            <FilterSelect Placeholder="Marca" Options="Distinct(b => b.Brand)" @bind-Value="BrandFilter" />
         </div>
         <div class="col-4 col-md-auto">
-            <select class="form-select" @bind="_styleFilter">
-                <option value="">Estil</option>
-                @foreach (var v in Distinct(b => b.Style)) { <option value="@v">@v</option> }
-            </select>
+            <FilterSelect Placeholder="Tipus" Options="Distinct(b => b.Container)" @bind-Value="ContainerFilter" />
         </div>
         <div class="col-4 col-md-auto">
-            <select class="form-select" @bind="_countryFilter">
-                <option value="">País</option>
-                @foreach (var v in Distinct(b => b.Country)) { <option value="@v">@v</option> }
-            </select>
+            <FilterSelect Placeholder="Origen" Options="Distinct(b => b.Country)" @bind-Value="CountryFilter" />
         </div>
     </div>
 
@@ -56,48 +50,83 @@ else
 
     @if (!Filtered.Any())
     {
-        <p class="text-muted">Encara no tens cap cervesa. Escaneja'n una o afegeix-la manualment.</p>
+        <div class="empty-state">
+            @BottleIcon
+            <p class="mb-0">@(_beers.Count == 0 ? "Encara no tens cap cervesa. Escaneja'n una o afegeix-la manualment." : "Cap cervesa coincideix amb els filtres.")</p>
+        </div>
     }
     else
     {
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
-            @foreach (var beer in Filtered)
+            @foreach (var beer in Filtered.Take(_visibleCount))
             {
                 <div class="col">
-                    <div class="card h-100" role="button" @onclick="() => GoToDetail(beer.Id)">
-                        @if (!string.IsNullOrEmpty(beer.PhotoUrl ?? beer.ImageUrl))
+                    <div class="card beer-card" role="button" @onclick="() => GoToDetail(beer.Id)">
+                        @if (!string.IsNullOrEmpty(beer.DisplayImage))
                         {
-                            <img src="@(beer.PhotoUrl ?? beer.ImageUrl)" class="card-img-top" style="height:180px;object-fit:contain;background:#f8f8f8;" alt="@beer.Name" />
+                            <img src="@beer.DisplayImage" class="beer-thumb" alt="@beer.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="beer-thumb-empty">@BottleIcon</div>
                         }
                         <div class="card-body">
-                            <h5 class="card-title">@beer.Name</h5>
-                            <h6 class="card-subtitle text-muted">@beer.Brand</h6>
-                            <p class="card-text small mt-2">
-                                @beer.Style @(beer.Abv is not null ? $"· {beer.Abv}%" : "") @(beer.Country is not null ? $"· {beer.Country}" : "")
-                            </p>
+                            <div class="card-title">@beer.Name</div>
+                            <div class="card-subtitle mb-2">@beer.Brand</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @if (!string.IsNullOrWhiteSpace(beer.Style)) { <span class="badge-style">@beer.Style</span> }
+                                @if (beer.Abv is not null) { <span class="badge-style">@beer.Abv%</span> }
+                                @if (!string.IsNullOrWhiteSpace(beer.Country)) { <span class="badge-style">@beer.Country</span> }
+                            </div>
                         </div>
                     </div>
                 </div>
             }
         </div>
+
+        @if (_visibleCount < Filtered.Count())
+        {
+            <div class="text-center mt-3">
+                <button class="btn btn-outline-secondary" @onclick="LoadMore">Carregar més</button>
+            </div>
+        }
     }
 }
 
 @code {
+    private const int PageSize = 30;
+
     private List<Beer> _beers = new();
     private bool _loading = true;
     private bool _offline;
+    private int _visibleCount = PageSize;
     private string _search = string.Empty;
     private string _brandFilter = string.Empty;
-    private string _styleFilter = string.Empty;
+    private string _containerFilter = string.Empty;
     private string _countryFilter = string.Empty;
+
+    // Qualsevol canvi de criteri torna a la primera tanda: el comptador visible
+    // d'una llista filtrada anterior no té sentit sobre el nou resultat.
+    private string Search { get => _search; set => SetFilter(ref _search, value); }
+    private string BrandFilter { get => _brandFilter; set => SetFilter(ref _brandFilter, value); }
+    private string ContainerFilter { get => _containerFilter; set => SetFilter(ref _containerFilter, value); }
+    private string CountryFilter { get => _countryFilter; set => SetFilter(ref _countryFilter, value); }
+
+    private void SetFilter(ref string field, string value)
+    {
+        if (field == value) return;
+        field = value;
+        _visibleCount = PageSize;
+    }
+
+    private void LoadMore() => _visibleCount += PageSize;
 
     private IEnumerable<Beer> Filtered => _beers.Where(b =>
         (string.IsNullOrWhiteSpace(_search) ||
             (b.Name?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false) ||
             (b.Brand?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false)) &&
         (string.IsNullOrEmpty(_brandFilter) || b.Brand == _brandFilter) &&
-        (string.IsNullOrEmpty(_styleFilter) || b.Style == _styleFilter) &&
+        (string.IsNullOrEmpty(_containerFilter) || b.Container == _containerFilter) &&
         (string.IsNullOrEmpty(_countryFilter) || b.Country == _countryFilter));
 
     private IEnumerable<string> Distinct(Func<Beer, string?> selector) =>
@@ -121,7 +150,6 @@ else
         }
         catch
         {
-            // Sense connexió: mostrem l'última col·lecció desada localment.
             _beers = await Cache.LoadAsync();
             _offline = true;
         }
@@ -130,4 +158,6 @@ else
             _loading = false;
         }
     }
+
+    private readonly RenderFragment BottleIcon = @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4M10 2v3.5a4 4 0 0 1-1 2.6l-.8.9A4 4 0 0 0 8 11.6V20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-8.4a4 4 0 0 0-.9-2.5l-.8-1A4 4 0 0 1 14 5.5V2" /></svg>;
 }

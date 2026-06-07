@@ -21,7 +21,7 @@ public class SupabaseBeerRepository : IBeerRepository
     public async Task<Beer?> GetByIdAsync(long id)
     {
         return await _client.From<Beer>()
-            .Filter("id", Operator.Equals, id)
+            .Where(b => b.Id == id)
             .Single();
     }
 
@@ -47,7 +47,7 @@ public class SupabaseBeerRepository : IBeerRepository
 
     public async Task DeleteAsync(long id)
     {
-        await _client.From<Beer>().Filter("id", Operator.Equals, id).Delete();
+        await _client.From<Beer>().Where(b => b.Id == id).Delete();
     }
 
     private Guid? ParseUserId() =>

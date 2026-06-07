@@ -6,53 +6,79 @@
 @inject IBarcodeScanner Scanner
 @inject CollectionCache Cache
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <PageTitle>Escanejar</PageTitle>
 
-<h1>Escanejar una cervesa</h1>
+<div class="scan-stage">
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">Identificar</p>
+            <h1>Escanejar</h1>
+        </div>
+    </div>
 
-@if (!Auth.IsSignedIn)
-{
-    <p>Has d'<a href="login">entrar</a> per escanejar.</p>
-}
-else
-{
-    @if (Scanner.IsSupported)
+    @if (!Auth.IsSignedIn)
     {
-        <button class="btn btn-lg btn-primary mb-3" @onclick="ScanWithCameraAsync" disabled="@_busy">
-            📷 Escanejar amb càmera
-        </button>
-        <p class="text-muted">O introdueix el codi manualment:</p>
+        <div class="empty-state">Has d'<a href="login">entrar</a> per escanejar.</div>
     }
     else
     {
-        <p class="text-muted">Introdueix el codi de barres:</p>
-    }
-
-    <div class="input-group mb-3" style="max-width:480px;">
-        <input class="form-control" placeholder="Codi de barres EAN" @bind="_barcode" @bind:event="oninput"
-               @onkeyup="OnKeyUp" />
-        <button class="btn btn-primary" @onclick="CheckAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_barcode))">
-            Comprovar
-        </button>
-    </div>
-
-    @if (_checked)
-    {
-        @if (_found is not null)
+        @if (Scanner.IsSupported)
         {
-            <div class="alert alert-success">
-                ✅ <strong>Ja la tens:</strong> @_found.Name @(_found.Brand is not null ? $"({_found.Brand})" : "")
-            </div>
-            <a class="btn btn-outline-secondary" href="beer/@_found.Id">Veure fitxa</a>
+            <button class="scan-cta mb-3" @onclick="ScanWithCameraAsync" disabled="@_busy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M7 8v8M11 8v8M15 8v8M18 8v8" /></svg>
+                @(_busy ? "Llegint…" : "Escanejar amb càmera")
+            </button>
+            <p class="text-muted text-center small mb-2">o introdueix el codi manualment</p>
         }
         else
         {
-            <div class="alert alert-warning">❌ <strong>No la tens.</strong></div>
-            <a class="btn btn-primary" href="@($"beer/new?barcode={_barcode}")">Afegir-la a la col·lecció</a>
+            <p class="text-muted mb-2">Introdueix el codi de barres:</p>
+        }
+
+        <div class="input-group mb-4">
+            <input class="form-control" placeholder="Codi de barres EAN" @bind="_barcode" @bind:event="oninput" @onkeyup="OnKeyUp" />
+            <button class="btn btn-primary" @onclick="CheckAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_barcode))">Comprovar</button>
+        </div>
+
+        @if (_checked)
+        {
+            @if (_found is not null)
+            {
+                <div class="scan-result found">
+                    <div class="result-disc">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                    </div>
+                    <h2>Ja la tens</h2>
+                    <p class="sub">Aquesta cervesa ja és a la teva col·lecció.</p>
+                    <div class="result-mini">
+                        @if (!string.IsNullOrEmpty(_found.DisplayImage))
+                        {
+                            <img src="@_found.DisplayImage" alt="@_found.Name" />
+                        }
+                        <div>
+                            <div style="font-weight:600;">@_found.Name</div>
+                            <div class="text-muted small">@_found.Brand</div>
+                        </div>
+                    </div>
+                    <a class="btn btn-outline-secondary" href="beer/@_found.Id">Veure la fitxa</a>
+                </div>
+            }
+            else
+            {
+                <div class="scan-result missing">
+                    <div class="result-disc">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2h0M10 2h4M9 8.5V20a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V8.5" /><path d="M9 8.5 8.2 7.4M15 8.5l.8-1.1" /><path d="M5 12h14" /></svg>
+                    </div>
+                    <h2>Encara no la tens</h2>
+                    <p class="sub">Aquesta seria nova a la teva col·lecció.</p>
+                    <a class="btn btn-primary" href="@($"beer/new?barcode={_barcode}")">+ Afegir-la a la col·lecció</a>
+                </div>
+            }
         }
     }
-}
+</div>
 
 @code {
     private string _barcode = string.Empty;
@@ -89,14 +115,25 @@ else
             }
             catch
             {
-                // Sense connexió: comprovem contra el cau é local.
                 _found = await Cache.FindByBarcodeAsync(code);
             }
             _checked = true;
+            await VibrateAsync();
         }
         finally
         {
             _busy = false;
         }
+    }
+
+    private async Task VibrateAsync()
+    {
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/AppCerveses.Shared/theme.js");
+            // patró curt si la tens, doble si és nova
+            await module.InvokeVoidAsync("vibrate", _found is not null ? 35 : 60);
+        }
+        catch { /* sense suport / prerender */ }
     }
 }
