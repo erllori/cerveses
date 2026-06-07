@@ -77,10 +77,6 @@ public class Beer : BaseModel
     [Column("notes")]
     public string? Notes { get; set; }
 
-    /// <summary>Foto pròpia pujada a Supabase Storage des de l'app.</summary>
-    [Column("photo_url")]
-    public string? PhotoUrl { get; set; }
-
     /// <summary>Foto del davant (catàleg).</summary>
     [Column("front_photo_url")]
     public string? FrontPhotoUrl { get; set; }
@@ -90,7 +86,7 @@ public class Beer : BaseModel
     public string? BackPhotoUrl { get; set; }
 
     /// <summary>Imatge principal a mostrar, amb ordre de preferència.</summary>
-    public string? DisplayImage => FrontPhotoUrl ?? PhotoUrl ?? ImageUrl;
+    public string? DisplayImage => FrontPhotoUrl ?? ImageUrl;
 
     [Column("user_id")]
     public Guid? UserId { get; set; }
