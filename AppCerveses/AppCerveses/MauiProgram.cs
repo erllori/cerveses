@@ -21,14 +21,17 @@ public static class MauiProgram
         // Add device-specific services used by the AppCerveses.Shared project
         builder.Services.AddSingleton<IFormFactor, FormFactor>();
 
-        // Serveis compartits (Supabase, auth, repositori)
+        // Serveis compartits (magatzem local, fotos, cerca OFF)
         builder.Services.AddAppCervesesCore();
 
         // MAUI: escaneig natiu amb càmera (ZXing.Net.Maui)
         builder.Services.AddSingleton<IBarcodeScanner, MauiBarcodeScanner>();
 
-        // MAUI: cau é local en fitxers
+        // MAUI: magatzem local en fitxers + fotos + sembra empaquetada
         builder.Services.AddSingleton<ILocalStore, MauiLocalStore>();
+        builder.Services.AddScoped<IPhotoStorage, LocalPhotoStorage>();
+        builder.Services.AddScoped<IPhotoResolver, PhotoResolver>();
+        builder.Services.AddScoped<ISeedSource, MauiSeedSource>();
 
         builder.Services.AddMauiBlazorWebView();
 

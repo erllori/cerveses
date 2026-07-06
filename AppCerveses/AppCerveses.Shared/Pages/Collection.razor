@@ -2,7 +2,7 @@
 @using AppCerveses.Shared.Models
 @using AppCerveses.Shared.Services
 @inject IBeerRepository Repo
-@inject IAuthService Auth
+@inject IPhotoResolver PhotoResolver
 @inject CollectionCache Cache
 @inject NavigationManager Nav
 
@@ -16,21 +16,12 @@
     <a class="btn btn-primary" href="beer/new">+ Afegir</a>
 </div>
 
-@if (!Auth.IsSignedIn)
-{
-    <div class="empty-state">Has d'<a href="login">entrar</a> per veure la teva col·lecció.</div>
-}
-else if (_loading)
+@if (_loading)
 {
     <p class="text-muted">Carregant…</p>
 }
 else
 {
-    @if (_offline)
-    {
-        <div class="alert alert-warning">Sense connexió: mostrant la còpia local de la col·lecció.</div>
-    }
-
     <div class="row g-2 mb-3">
         <div class="col-12 col-md">
             <input class="form-control" placeholder="Cerca per nom o marca…" @bind="Search" @bind:event="oninput" />
@@ -62,9 +53,9 @@ else
             {
                 <div class="col">
                     <div class="card beer-card" role="button" @onclick="() => GoToDetail(beer.Id)">
-                        @if (!string.IsNullOrEmpty(beer.DisplayImage))
+                        @if (_thumbs.TryGetValue(beer.Id, out var src) && src is not null)
                         {
-                            <img src="@beer.DisplayImage" class="beer-thumb" alt="@beer.Name" loading="lazy" />
+                            <img src="@src" class="beer-thumb" alt="@beer.Name" loading="lazy" />
                         }
                         else
                         {
@@ -98,12 +89,12 @@ else
 
     private List<Beer> _beers = new();
     private bool _loading = true;
-    private bool _offline;
     private int _visibleCount = PageSize;
     private string _search = string.Empty;
     private string _brandFilter = string.Empty;
     private string _containerFilter = string.Empty;
     private string _countryFilter = string.Empty;
+    private Dictionary<long, string?> _thumbs = new();
 
     // Qualsevol canvi de criteri torna a la primera tanda: el comptador visible
     // d'una llista filtrada anterior no té sentit sobre el nou resultat.
@@ -140,23 +131,20 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        await Auth.InitializeAsync();
-        if (!Auth.IsSignedIn) return;
+        _beers = await Repo.GetAllAsync();
+        await Cache.SaveAsync(_beers);
+        _loading = false;
+    }
 
-        try
-        {
-            _beers = await Repo.GetAllAsync();
-            await Cache.SaveAsync(_beers);
-        }
-        catch
-        {
-            _beers = await Cache.LoadAsync();
-            _offline = true;
-        }
-        finally
-        {
-            _loading = false;
-        }
+    // Resol les miniatures visibles de forma incremental (bounded: només la tanda
+    // visible), i cacheja per Id perquè cerca/filtre/«carregar més» no repeteixin feina.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var pending = Filtered.Take(_visibleCount).Where(b => !_thumbs.ContainsKey(b.Id)).ToList();
+        if (pending.Count == 0) return;
+        foreach (var b in pending)
+            _thumbs[b.Id] = await PhotoResolver.ToDataUriAsync(b.DisplayImage);
+        StateHasChanged();
     }
 
     private readonly RenderFragment BottleIcon = @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4M10 2v3.5a4 4 0 0 1-1 2.6l-.8.9A4 4 0 0 0 8 11.6V20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-8.4a4 4 0 0 0-.9-2.5l-.8-1A4 4 0 0 1 14 5.5V2" /></svg>;

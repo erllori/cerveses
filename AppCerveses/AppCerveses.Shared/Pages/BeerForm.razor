@@ -5,7 +5,6 @@
 @inject IBeerRepository Repo
 @inject IBeerLookupService Lookup
 @inject IPhotoStorage Photos
-@inject IAuthService Auth
 @inject NavigationManager Nav
 
 <PageTitle>@(IsEdit ? "Editar cervesa" : "Afegir cervesa")</PageTitle>
@@ -224,9 +223,6 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        await Auth.InitializeAsync();
-        if (!Auth.IsSignedIn) { Nav.NavigateTo("login"); return; }
-
         if (IsEdit)
         {
             _beer = await Repo.GetByIdAsync(Id!.Value) ?? new Beer();

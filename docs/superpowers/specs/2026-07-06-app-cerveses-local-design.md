@@ -37,12 +37,14 @@ al nivell superior de la mateixa carpeta. Coincidència nom↔fitxer verificada:
 | N (DATA CADUCITAT) | `ExpiryDate` | parse best-effort (§5.3) |
 | O (DATA COMPRA) | `PurchaseDate` | parse best-effort (§5.3) |
 | P (OBSERVACIONS) | `Notes` | |
-| D (número) + E | `StorageLocation` | concatenats: `"<D> <E>"` sense dobles espais |
-| C | `FrontPhotoUrl` | passa a guardar **nom de fitxer**, no URL |
-| D (si acaba en `.jpg`) | `BackPhotoUrl` | nom de fitxer |
-| A | — | **ignorada** |
+| E | `StorageLocation` | localització física (p.ex. "4 x 3a Dalt", "CAIXA 10", "B3") |
+| C | `FrontPhotoUrl` | nom de fitxer de la foto del davant (no URL) |
+| D | `BackPhotoUrl` | nom de fitxer de la foto del darrere/xapa (buit si no n'hi ha) |
+| A | — | **ignorada** (numeració secundària parcial) |
 
 No hi ha `Barcode`, `Style` ni `Abv` a l'Excel → queden buits/null a la sembra.
+La col·lecció real: 1093 cerveses, 1092 amb foto davant, 494 amb foto darrere,
+1081 amb localització. Verificat contra l'Excel amb parser DOM (`[xml]`).
 `ImageUrl` (Open Food Facts) es manté buit a la sembra.
 
 ## 3. Model

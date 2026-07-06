@@ -2,81 +2,69 @@
 @using AppCerveses.Shared.Models
 @using AppCerveses.Shared.Services
 @inject IBeerRepository Repo
-@inject IAuthService Auth
+@inject IPhotoResolver PhotoResolver
 @inject CollectionCache Cache
 @inject NavigationManager Nav
 
 <PageTitle>App Cerveses</PageTitle>
 
-@if (!Auth.IsSignedIn)
-{
-    <section class="hero">
-        <p class="eyebrow">La teva cerveseria de butxaca</p>
-        <h1>Sabies si ja la tens?</h1>
-        <p>Escaneja el codi de barres d'una cervesa i descobreix a l'instant si ja és a la teva col·lecció. Mai més en repeteixis una sense voler.</p>
-        <a class="btn btn-primary" href="login">Comença — Entrar</a>
-    </section>
-}
-else
-{
-    <section class="hero">
-        <p class="eyebrow">La meva col·lecció</p>
-        <h1>Bona tarda 🍺</h1>
-        <p>Escaneja una cervesa nova a la botiga o repassa el que ja tens.</p>
-        <div class="stat-row">
+<section class="hero">
+    <p class="eyebrow">La meva col·lecció</p>
+    <h1>Bona tarda 🍺</h1>
+    <p>Escaneja una cervesa nova a la botiga o repassa el que ja tens.</p>
+    <div class="stat-row">
+        <div class="stat">
+            <div class="num">@(_loading ? "—" : _count.ToString())</div>
+            <div class="lbl">cerveses a la col·lecció</div>
+        </div>
+        @if (_brands > 0)
+        {
             <div class="stat">
-                <div class="num">@(_loading ? "—" : _count.ToString())</div>
-                <div class="lbl">cerveses a la col·lecció</div>
+                <div class="num">@_brands</div>
+                <div class="lbl">marques diferents</div>
             </div>
-            @if (_brands > 0)
-            {
-                <div class="stat">
-                    <div class="num">@_brands</div>
-                    <div class="lbl">marques diferents</div>
-                </div>
-            }
-        </div>
-    </section>
-
-    <div class="d-flex flex-column flex-sm-row gap-3 mt-4">
-        <button class="scan-cta" @onclick="@(() => Nav.NavigateTo("scan"))">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M7 8v8M11 8v8M15 8v8M18 8v8" /></svg>
-            Escanejar una cervesa
-        </button>
-        <button class="scan-cta cta-secondary" @onclick="@(() => Nav.NavigateTo("collection"))">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
-            Veure la col·lecció
-        </button>
+        }
     </div>
+</section>
 
-    @if (!_loading && _recent.Any())
-    {
-        <div class="section-title">
-            <h2>Últimes afegides</h2>
-            <a class="btn btn-link" href="collection">Veure-les totes</a>
-        </div>
-        <div class="row row-cols-2 row-cols-md-4 g-3">
-            @foreach (var beer in _recent)
-            {
-                <div class="col">
-                    <div class="card beer-card" role="button" @onclick="() => GoToDetail(beer.Id)">
-                        @if (!string.IsNullOrEmpty(beer.DisplayImage))
-                        {
-                            <img src="@beer.DisplayImage" class="beer-thumb" alt="@beer.Name" />
-                        }
-                        else
-                        {
-                            <div class="beer-thumb-empty">@BottleIcon</div>
-                        }
-                        <div class="card-body">
-                            <div class="card-title">@beer.Name</div>
-                            <div class="card-subtitle">@beer.Brand</div>
-                        </div>
+<div class="d-flex flex-column flex-sm-row gap-3 mt-4">
+    <button class="scan-cta" @onclick="@(() => Nav.NavigateTo("scan"))">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M7 8v8M11 8v8M15 8v8M18 8v8" /></svg>
+        Escanejar una cervesa
+    </button>
+    <button class="scan-cta cta-secondary" @onclick="@(() => Nav.NavigateTo("collection"))">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+        Veure la col·lecció
+    </button>
+</div>
+
+@if (!_loading && _recent.Any())
+{
+    <div class="section-title">
+        <h2>Últimes afegides</h2>
+        <a class="btn btn-link" href="collection">Veure-les totes</a>
+    </div>
+    <div class="row row-cols-2 row-cols-md-4 g-3">
+        @foreach (var beer in _recent)
+        {
+            <div class="col">
+                <div class="card beer-card" role="button" @onclick="() => GoToDetail(beer.Id)">
+                    @if (_thumbs.TryGetValue(beer.Id, out var src) && src is not null)
+                    {
+                        <img src="@src" class="beer-thumb" alt="@beer.Name" />
+                    }
+                    else
+                    {
+                        <div class="beer-thumb-empty">@BottleIcon</div>
+                    }
+                    <div class="card-body">
+                        <div class="card-title">@beer.Name</div>
+                        <div class="card-subtitle">@beer.Brand</div>
                     </div>
                 </div>
-            }
-        </div>
-    }
+            </div>
+        }
+    </div>
 }
 
 @code {
@@ -84,12 +72,10 @@ else
     private int _count;
     private int _brands;
     private List<Beer> _recent = new();
+    private Dictionary<long, string?> _thumbs = new();
 
     protected override async Task OnInitializedAsync()
     {
-        await Auth.InitializeAsync();
-        if (!Auth.IsSignedIn) { _loading = false; return; }
-
         List<Beer> beers;
         try
         {
@@ -104,6 +90,8 @@ else
         _count = beers.Count;
         _brands = beers.Where(b => !string.IsNullOrWhiteSpace(b.Brand)).Select(b => b.Brand).Distinct().Count();
         _recent = beers.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).Take(4).ToList();
+        foreach (var b in _recent)
+            _thumbs[b.Id] = await PhotoResolver.ToDataUriAsync(b.DisplayImage);
         _loading = false;
     }
 

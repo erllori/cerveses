@@ -2,7 +2,7 @@
 @using AppCerveses.Shared.Models
 @using AppCerveses.Shared.Services
 @inject IBeerRepository Repo
-@inject IAuthService Auth
+@inject IPhotoResolver PhotoResolver
 @inject NavigationManager Nav
 
 <PageTitle>@(_beer?.Name ?? "Cervesa")</PageTitle>
@@ -30,21 +30,17 @@ else
     </div>
 
     <div class="row g-4">
-        @{
-            var front = _beer.DisplayImage;
-            var back = _beer.BackPhotoUrl;
-        }
-        @if (!string.IsNullOrEmpty(front) || !string.IsNullOrEmpty(back))
+        @if (_front is not null || _back is not null)
         {
             <div class="col-12 col-md-auto">
                 <div class="d-flex flex-wrap gap-2">
-                    @if (!string.IsNullOrEmpty(front))
+                    @if (_front is not null)
                     {
-                        <img src="@front" class="detail-img" alt="@_beer.Name (davant)" />
+                        <img src="@_front" class="detail-img" alt="@_beer.Name (davant)" />
                     }
-                    @if (!string.IsNullOrEmpty(back))
+                    @if (_back is not null)
                     {
-                        <img src="@back" class="detail-img" alt="@_beer.Name (darrere)" />
+                        <img src="@_back" class="detail-img" alt="@_beer.Name (darrere)" />
                     }
                 </div>
             </div>
@@ -85,13 +81,17 @@ else
 
     private Beer? _beer;
     private bool _loading = true;
+    private string? _front;
+    private string? _back;
 
     protected override async Task OnInitializedAsync()
     {
-        await Auth.InitializeAsync();
-        if (!Auth.IsSignedIn) { Nav.NavigateTo("login"); return; }
-
         _beer = await Repo.GetByIdAsync(Id);
+        if (_beer is not null)
+        {
+            _front = await PhotoResolver.ToDataUriAsync(_beer.DisplayImage);
+            _back = await PhotoResolver.ToDataUriAsync(_beer.BackPhotoUrl);
+        }
         _loading = false;
     }
 
