@@ -40,6 +40,7 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
+        // La sembra inicial la fa LocalBeerRepository al primer accés a les dades.
         return builder.Build();
     }
 }

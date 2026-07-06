@@ -1,7 +1,6 @@
 @inherits LayoutComponentBase
 @using AppCerveses.Shared.Services
 @inject IJSRuntime JS
-@inject SeedImporter Seed
 
 <div class="app-shell">
     <header class="appbar">
@@ -82,12 +81,6 @@
     private bool _menuOpen;
     private string _theme = "light";
     private IJSObjectReference? _themeModule;
-
-    protected override async Task OnInitializedAsync()
-    {
-        // Sembra la col·lecció des del paquet si el magatzem local és buit.
-        await Seed.EnsureSeededAsync();
-    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

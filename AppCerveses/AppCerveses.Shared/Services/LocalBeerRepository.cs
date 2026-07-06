@@ -3,16 +3,43 @@ using AppCerveses.Shared.Models;
 
 namespace AppCerveses.Shared.Services;
 
-/// <summary>Col·lecció local persistida com un únic JSON via ILocalStore.</summary>
+/// <summary>
+/// Col·lecció local persistida com un únic JSON via ILocalStore. La primera vegada
+/// que s'hi accedeix, sembra la col·lecció des de l'<see cref="ISeedSource"/> (una sola
+/// vegada, marcada de forma persistent).
+/// </summary>
 public class LocalBeerRepository : IBeerRepository
 {
     internal const string Key = "collection";
-    private readonly ILocalStore _store;
+    private const string SeededKey = "seeded";
 
-    public LocalBeerRepository(ILocalStore store) => _store = store;
+    private readonly ILocalStore _store;
+    private readonly ISeedSource _seed;
+    private bool _seedChecked;
+
+    public LocalBeerRepository(ILocalStore store, ISeedSource seed)
+    {
+        _store = store;
+        _seed = seed;
+    }
+
+    /// <summary>Sembra la col·lecció el primer cop, si encara no s'ha fet mai.</summary>
+    private async Task EnsureSeededAsync()
+    {
+        if (_seedChecked) return;
+        _seedChecked = true;
+
+        if (await _store.GetAsync(SeededKey) == "1") return;
+
+        var seedJson = await _seed.ReadCollectionJsonAsync();
+        if (!string.IsNullOrWhiteSpace(seedJson))
+            await _store.SetAsync(Key, seedJson);
+        await _store.SetAsync(SeededKey, "1");
+    }
 
     private async Task<List<Beer>> LoadAsync()
     {
+        await EnsureSeededAsync();
         var json = await _store.GetAsync(Key);
         if (string.IsNullOrEmpty(json)) return new();
         return JsonSerializer.Deserialize<List<Beer>>(json) ?? new();
@@ -20,8 +47,6 @@ public class LocalBeerRepository : IBeerRepository
 
     private Task SaveAsync(List<Beer> beers) =>
         _store.SetAsync(Key, JsonSerializer.Serialize(beers));
-
-    public async Task<bool> IsEmptyAsync() => (await LoadAsync()).Count == 0;
 
     public Task<List<Beer>> GetAllAsync() => LoadAsync();
 
@@ -56,7 +81,4 @@ public class LocalBeerRepository : IBeerRepository
         beers.RemoveAll(b => b.Id == id);
         await SaveAsync(beers);
     }
-
-    /// <summary>Reemplaça tota la col·lecció (usat per la sembra inicial).</summary>
-    public Task ReplaceAllAsync(List<Beer> beers) => SaveAsync(beers);
 }

@@ -13,7 +13,6 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<LocalBeerRepository>();
         services.AddScoped<IBeerRepository>(sp => sp.GetRequiredService<LocalBeerRepository>());
-        services.AddScoped<SeedImporter>();
 
         // Open Food Facts (cerca opcional per codi de barres, via internet)
         services.AddScoped(_ => new HttpClient());
