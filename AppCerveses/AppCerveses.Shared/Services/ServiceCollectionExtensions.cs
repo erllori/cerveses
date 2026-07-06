@@ -1,39 +1,24 @@
-using AppCerveses.Shared.Config;
 using Microsoft.Extensions.DependencyInjection;
-using Supabase;
 
 namespace AppCerveses.Shared.Services;
 
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registra els serveis compartits (client Supabase, auth, repositori) usats
-    /// per tots els hosts (MAUI i Web). Cada host registra a més els seus serveis
-    /// dependents de plataforma (p.ex. <c>IBarcodeScanner</c>).
+    /// Registra els serveis compartits (repositori local, sembra, cerca OFF). Cada host
+    /// registra a més els seus serveis de plataforma: <c>ILocalStore</c>, <c>IPhotoStorage</c>,
+    /// <c>IPhotoResolver</c>, <c>ISeedSource</c>, <c>IBarcodeScanner</c>.
     /// </summary>
     public static IServiceCollection AddAppCervesesCore(this IServiceCollection services)
     {
-        services.AddScoped(_ =>
-        {
-            var options = new SupabaseOptions
-            {
-                AutoConnectRealtime = false,
-                AutoRefreshToken = true,
-            };
-            return new Supabase.Client(AppConfig.SupabaseUrl, AppConfig.SupabaseAnonKey, options);
-        });
+        services.AddScoped<LocalBeerRepository>();
+        services.AddScoped<IBeerRepository>(sp => sp.GetRequiredService<LocalBeerRepository>());
 
-        services.AddScoped<IAuthService, SupabaseAuthService>();
-        services.AddScoped<IBeerRepository, SupabaseBeerRepository>();
-        services.AddScoped<IPhotoStorage, SupabasePhotoStorage>();
-
-        // Open Food Facts (cerca de dades de cervesa per codi de barres)
+        // Open Food Facts (cerca opcional per codi de barres, via internet)
         services.AddScoped(_ => new HttpClient());
         services.AddScoped<IBeerLookupService, OpenFoodFactsService>();
 
-        // Cau é local de la col·lecció (necessita un ILocalStore registrat per cada host)
         services.AddScoped<CollectionCache>();
-
         return services;
     }
 }

@@ -2,7 +2,7 @@ using AppCerveses.Shared.Models;
 
 namespace AppCerveses.Shared.Services;
 
-/// <summary>Accés a la col·lecció de cerveses de l'usuari a Supabase.</summary>
+/// <summary>Accés a la col·lecció local de cerveses.</summary>
 public interface IBeerRepository
 {
     Task<List<Beer>> GetAllAsync();

@@ -1,4 +1,6 @@
 @namespace AppCerveses.Shared.Components
+@using AppCerveses.Shared.Services
+@inject IPhotoResolver PhotoResolver
 
 <label class="photo-picker @(string.IsNullOrEmpty(Url) ? "photo-picker--empty" : "") @(Disabled ? "disabled" : "")">
     @if (string.IsNullOrEmpty(Url))
@@ -11,7 +13,7 @@
     }
     else
     {
-        <img src="@Url" alt="@Label" />
+        <img src="@_display" alt="@Label" />
         <button type="button" class="photo-picker__remove" title="Treure la foto"
                 @onclick="RemoveAsync" @onclick:stopPropagation="true" @onclick:preventDefault="true"
                 disabled="@Disabled">×</button>
@@ -26,6 +28,14 @@
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public Func<InputFileChangeEventArgs, Task<string?>>? OnPick { get; set; }
 
+    // Data-URI resolt del nom de fitxer d'Url (paquet o AppData), per pintar la miniatura.
+    private string? _display;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _display = await PhotoResolver.ToDataUriAsync(Url);
+    }
+
     private async Task HandleChangeAsync(InputFileChangeEventArgs e)
     {
         if (OnPick is null) return;
@@ -33,6 +43,7 @@
         if (!string.IsNullOrEmpty(url))
         {
             Url = url;
+            _display = await PhotoResolver.ToDataUriAsync(url);
             await UrlChanged.InvokeAsync(url);
         }
     }
@@ -41,6 +52,7 @@
     {
         if (Disabled) return;
         Url = null;
+        _display = null;
         await UrlChanged.InvokeAsync(null);
     }
 }
