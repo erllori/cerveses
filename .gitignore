@@ -24,3 +24,10 @@ Thumbs.db
 tools/import/node_modules/
 tools/import/.env
 tools/import/*.local.json
+
+# Base de coneixement — sortida regenerable de graphify (no versionar)
+graphify-out/
+Boveda/Graf/
+
+# Dumps de crash de Git Bash
+*.stackdump
